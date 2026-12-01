@@ -21,9 +21,9 @@ export const CONTACT = {
   linkedin: 'https://www.linkedin.com/in/hunt3r-harris/',
   github: 'https://github.com/hunterh37',
 };
-const NPH = 36;
+const NPH = 25;
 const OPEN_INDEX = 4; // grid cell that opens
-const photoIdx = (i) => (i === OPEN_INDEX ? 0 : ((i * 7 + 3) % NPH) || 7);
+const photoIdx = (i) => i % NPH;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const ease = (t) => t * t * (3 - 2 * t);
@@ -41,7 +41,7 @@ function cover(ctx, img, x, y, w, h) {
 export async function createScreen(renderer) {
   const baseUrl = import.meta.env?.BASE_URL || '/';
   const avatar = await loadImg(`${baseUrl}photos/avatar.jpg`);
-  const photos = await Promise.all(Array.from({ length: NPH }, (_, i) => loadImg(`${baseUrl}photos/sunset-${String(i + 1).padStart(2, '0')}.jpg`)));
+  const photos = await Promise.all(Array.from({ length: NPH }, (_, i) => loadImg(`${baseUrl}photos/photo-${String(i + 1).padStart(2, '0')}.jpg`)));
   const apps = await Promise.all(APPS.map(([f]) => loadImg(`${baseUrl}apps/${f}.jpg`)));
 
   const CW = 1024, CH = Math.round(1024 * 2556 / 1179);

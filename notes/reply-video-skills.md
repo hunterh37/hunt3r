@@ -1,0 +1,12 @@
+Video skills on this Mac:
+- hyperframes, hyperframes-core, -animation, -audio, -cli, -creative, -keyframes, -registry, -studio
+- media-use
+- motion-graphics
+- general-video
+- product-launch-video
+- tesseract-video, tesseract-motion
+- techcore-edit
+- visionos-video-editor
+- visionos-3d-promo
+- vision-record-demo
+- spatial-episode, spatial-intro, spatial-channel
