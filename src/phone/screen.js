@@ -49,6 +49,7 @@ function cover(ctx, img, x, y, w, h) {
 export async function createScreen(renderer) {
   const baseUrl = import.meta.env?.BASE_URL || '/';
   const avatar = await loadImg(`${baseUrl}photos/avatar.jpg`);
+  const wallpaper = await loadImg(`${baseUrl}photos/wallpaper.jpg`);
   const photos = await Promise.all(Array.from({ length: NPH }, (_, i) => loadImg(`${baseUrl}photos/photo-${String(i + 1).padStart(2, '0')}.jpg`)));
   const apps = await Promise.all(APPS.map(([f]) => loadImg(`${baseUrl}apps/${f}.jpg`)));
 
@@ -274,7 +275,7 @@ export async function createScreen(renderer) {
     else glyph(c, item.id, r);
   }
   function home(c) {
-    cover(c, photos[5], 0, 0, PW, PH);
+    cover(c, wallpaper, 0, 0, PW, PH);
     c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(0, 0, PW, PH);
     c.textAlign = 'center'; c.textBaseline = 'alphabetic';
     HOME.forEach((it, i) => {
@@ -290,7 +291,7 @@ export async function createScreen(renderer) {
     c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.arc(PW / 2 - 22, PH - 121, 4, 0, 7); c.stroke();
     // dock
     c.save(); rr(c, 12, PH - 110, PW - 24, 92, 34); c.clip();
-    if ('filter' in c) { c.filter = 'blur(18px)'; cover(c, photos[5], 0, 0, PW, PH); c.filter = 'none'; }
+    if ('filter' in c) { c.filter = 'blur(18px)'; cover(c, wallpaper, 0, 0, PW, PH); c.filter = 'none'; }
     c.fillStyle = 'rgba(255,255,255,.3)'; c.fillRect(0, PH - 110, PW, 92); c.restore();
     DOCK.forEach((d, i) => drawIcon(c, d, dockRect(i)));
   }
