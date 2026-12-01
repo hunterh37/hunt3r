@@ -24,6 +24,14 @@ export const CONTACT = {
 const NPH = 25;
 const OPEN_INDEX = 4; // grid cell that opens
 const photoIdx = (i) => i % NPH;
+// Library segments: photo indices (0-based) per category.
+const CATS = [
+  ['All', Array.from({ length: NPH }, (_, i) => i)],
+  ['Vision', [0, 2, 3, 20, 22]],
+  ['Apple', [17, 18, 19, 22, 24]],
+  ['Events', [6, 7, 8, 9, 16, 21, 23]],
+  ['Outside', [1, 4, 5, 10, 11, 12, 13, 14, 15]],
+];
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const ease = (t) => t * t * (3 - 2 * t);
@@ -97,14 +105,18 @@ export async function createScreen(renderer) {
   // Draw the library page (light) at given vertical offset zero.
   function library(c, sy = 0) {
     c.fillStyle = '#fff'; c.fillRect(0, 0, PW, PH);
-    for (let i = 0; i < NPH; i++) {
+    const ids = catIds();
+    for (let i = 0; i < ids.length; i++) {
       const r = cellRect(i), y = r.y - sy;
       if (y > PH) break;
       if (y + r.h < 0) continue;
-      cover(c, photos[photoIdx(i)], r.x, y, r.w, r.h);
+      cover(c, photos[ids[i]], r.x, y, r.w, r.h);
     }
   }
-  const LIB_MAX = Math.max(0, GRID_TOP + Math.ceil(NPH / COLS) * (CELL + GAP) + TAB_H - PH);
+  const catIds = () => (st.mode === 'auto' ? CATS[0][1].map(photoIdx) : CATS[st.cat][1]);
+  const libMax = (n) => Math.max(0, GRID_TOP + Math.ceil(n / COLS) * (CELL + GAP) + TAB_H - PH);
+  const LIB_MAX = libMax(NPH);
+  const SEG_W = (PW - 36) / CATS.length;
   function libraryChrome(c, a) {
     if (a <= 0.001) return;
     c.save(); c.globalAlpha = a;
@@ -118,9 +130,10 @@ export async function createScreen(renderer) {
     c.fillStyle = '#000'; c.font = `500 15px ${FONT}`; c.textAlign = 'center'; c.fillText('Select', PW - 49, 93);
     // segmented control
     c.fillStyle = 'rgba(120,120,128,.12)'; rr(c, 16, 126, PW - 32, 32, 9); c.fill();
-    c.fillStyle = '#fff'; rr(c, 18, 128, (PW - 36) / 4, 28, 7); c.shadowColor = 'rgba(0,0,0,.12)'; c.shadowBlur = 4; c.fill(); c.shadowBlur = 0;
-    c.fillStyle = '#000'; c.font = `500 13px ${FONT}`;
-    ['Years', 'Months', 'Days', 'All Photos'].forEach((t, i) => { c.font = `${i === 3 ? 600 : 500} 13px ${FONT}`; c.fillText(t, 16 + (PW - 32) * (i + 0.5) / 4, 146); });
+    const sel = st.mode === 'auto' ? 0 : st.cat;
+    c.fillStyle = '#fff'; rr(c, 18 + sel * SEG_W, 128, SEG_W, 28, 7); c.shadowColor = 'rgba(0,0,0,.12)'; c.shadowBlur = 4; c.fill(); c.shadowBlur = 0;
+    c.fillStyle = '#000';
+    CATS.forEach(([t], i) => { c.font = `${i === sel ? 600 : 500} 13px ${FONT}`; c.fillText(t, 18 + SEG_W * (i + 0.5), 146); });
     c.restore();
   }
   function tabBar(c, a) {
@@ -392,10 +405,22 @@ export async function createScreen(renderer) {
   }
   const APP_BAR = { library: '#000', about: '#000', contact: '#000' };
   function drawApp(c, app) {
+    if (app === 'library' && st.photo != null) { photoView(c); statusBar(c, '#fff'); homeBar(c, '#fff'); return; }
     if (app === 'library') { library(c, st.scroll); libraryChrome(c, 1); tabBar(c, 1); }
     else if (app === 'about') aboutSlide(c);
     else contact(c);
     statusBar(c, APP_BAR[app]); homeBar(c, '#000');
+  }
+  function photoView(c) { // tapped photo, aspect fit on black
+    c.fillStyle = '#000'; c.fillRect(0, 0, PW, PH);
+    const img = photos[st.photo];
+    if (img) { const s = Math.min(PW / img.width, (PH - 200) / img.height), w = img.width * s, h = img.height * s; c.drawImage(img, (PW - w) / 2, (PH - h) / 2, w, h); }
+    c.fillStyle = '#fff'; c.font = `600 15px ${FONT}`; c.textAlign = 'center'; c.fillText(CATS[st.cat][0], PW / 2, 78);
+    const ids = CATS[st.cat][1], n = ids.indexOf(st.photo);
+    c.font = `400 12px ${FONT}`; c.fillStyle = 'rgba(235,235,245,.6)'; c.fillText(`${n + 1} of ${ids.length}`, PW / 2, 95);
+    c.strokeStyle = '#0a84ff'; c.lineWidth = 2.4; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(26, 66); c.lineTo(17, 75); c.lineTo(26, 84); c.stroke();
+    c.fillStyle = '#0a84ff'; c.font = `400 17px ${FONT}`; c.textAlign = 'left'; c.fillText('Library', 34, 81);
   }
   const appIconRect = (app) => {
     const i = HOME.findIndex((h) => h.app === app);
@@ -403,12 +428,12 @@ export async function createScreen(renderer) {
   };
 
   // state
-  const st = { mode: 'auto', app: 'library', k: 1, kTo: 1, lift: 0, scroll: 0, g: null, last: performance.now() };
+  const st = { mode: 'auto', app: 'library', k: 1, kTo: 1, lift: 0, scroll: 0, cat: 0, photo: null, g: null, last: performance.now() };
   function setInteractive(p) {
     if (st.mode !== 'auto') return;
-    st.mode = 'live'; st.p0 = p; st.app = p > 0.925 ? 'about' : 'library'; st.k = st.kTo = 1; st.lift = 0; st.scroll = 0;
+    st.mode = 'live'; st.p0 = p; st.app = p > 0.925 ? 'about' : 'library'; st.k = st.kTo = 1; st.lift = 0; st.scroll = 0; st.photo = null;
   }
-  function openApp(app) { st.app = app; st.kTo = 1; if (st.k > 0.99) st.k = 0; st.scroll = app === 'library' ? st.scroll : 0; }
+  function openApp(app) { st.app = app; st.photo = null; st.kTo = 1; if (st.k > 0.99) st.k = 0; st.scroll = app === 'library' ? st.scroll : 0; }
   function goHome() { st.kTo = 0; }
 
   function paintLive() {
@@ -417,7 +442,7 @@ export async function createScreen(renderer) {
     if (Math.abs(st.k - st.kTo) < 0.002) st.k = st.kTo;
     if (!st.g) st.lift *= Math.exp(-dt * 16);
     const k = clamp(st.k - st.lift * 0.75);
-    const key = `L|${st.app}|${(k * 200) | 0}|${st.scroll | 0}`;
+    const key = `L|${st.app}|${st.cat}|${st.photo}|${(k * 200) | 0}|${st.scroll | 0}`;
     if (key === lastKey) return;
     lastKey = key;
     const c = ctx; c.setTransform(S, 0, 0, S, 0, 0); c.clearRect(0, 0, PW, PH);
@@ -466,6 +491,19 @@ export async function createScreen(renderer) {
       return;
     }
     if (y > PH - 72) { goHome(); return; } // generous tap target around the home bar
+    if (st.app === 'library') {
+      if (st.photo != null) {
+        if (y < 110) { st.photo = null; return; }
+        const ids = CATS[st.cat][1], n = ids.indexOf(st.photo); // tap sides to page
+        st.photo = ids[(n + (x < PW / 3 ? ids.length - 1 : 1)) % ids.length]; return;
+      }
+      if (y > 120 && y < 164) { const ci = clamp(Math.floor((x - 18) / SEG_W), 0, CATS.length - 1); if (ci !== st.cat) { st.cat = ci; st.scroll = 0; } return; }
+      if (y > PH - TAB_H) return;
+      const ids = CATS[st.cat][1];
+      const i = ids.findIndex((_, j) => { const r = cellRect(j); return hit({ ...r, y: r.y - st.scroll }, x, y, 0); });
+      if (i >= 0 && y > GRID_TOP - 10) st.photo = ids[i];
+      return;
+    }
     if (st.app === 'contact' || st.app === 'about') {
       const rows2 = contactRows(), j2 = rows2.findIndex((_, j) => hit({ x: 16, y: 560 + j * 52, w: PW - 32, h: 44 }, x, y, 0));
       if (st.app === 'about') { if (j2 >= 0) { const r = rows2[j2]; if (r.ext) window.open(r.href, '_blank', 'noopener'); else location.href = r.href; } return; }
@@ -482,7 +520,7 @@ export async function createScreen(renderer) {
       const g = st.g; if (!g || Number.isNaN(x)) return;
       if (Math.hypot(x - g.x0, y - g.y0) > 8) g.moved = true;
       if (g.kind === 'home') st.lift = clamp((g.y0 - y) / 200);
-      else if (inApp() && st.app === 'library') st.scroll = clamp(g.sy0 - (y - g.y0), 0, LIB_MAX);
+      else if (inApp() && st.app === 'library') st.scroll = clamp(g.sy0 - (y - g.y0), 0, libMax(CATS[st.cat][1].length));
     },
     up(x, y) {
       const g = st.g; st.g = null; if (!g) return;
@@ -491,7 +529,7 @@ export async function createScreen(renderer) {
     },
     wheel(dy, p) {
       if (st.mode === 'auto') return false;
-      if (inApp() && st.app === 'library') { const s = clamp(st.scroll + dy, 0, LIB_MAX); if (s === st.scroll) return false; st.scroll = s; return true; }
+      if (inApp() && st.app === 'library' && st.photo == null) { const s = clamp(st.scroll + dy, 0, libMax(CATS[st.cat][1].length)); if (s === st.scroll) return false; st.scroll = s; return true; }
       return false;
     },
     ripple(x, y) { rips.push({ x, y, t0: performance.now() }); },
