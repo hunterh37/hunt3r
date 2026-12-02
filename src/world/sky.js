@@ -181,7 +181,6 @@ export function createSky(sunMat, camera, reduced) {
     return m;
   });
   const visor = morpher(textClouds[0], vpRadius, 34); // name cloud turns into the Vision Pro front on scroll
-  const phone = textClouds[1] && morpher(textClouds[1], phoneRadius, 22); // role cloud turns into an iPhone
 
   // Deck the camera falls through: apple.
   const decks = [
@@ -240,9 +239,8 @@ export function createSky(sunMat, camera, reduced) {
       textClouds.forEach((m) => { m.visible = camera.position.y > m.position.y + 75; });
       // the role cloud stays hidden while the name cloud is still overhead, so the visor reads clean
       if (heroMesh) heroMesh.visible = camera.position.y < textClouds[0].position.y + 75;
-      if (textClouds[1]) textClouds[1].visible = textClouds[1].visible && camera.position.y < textClouds[0].position.y + 75;
+      if (textClouds[1]) textClouds[1].visible = false; // role text shows without a cloud
       visor(smooth(range(camera.position.y, 995, 948)));
-      if (phone) phone(smooth(range(camera.position.y, 650, 595)));
     },
     whiteout(cp) {
       let w = 0;
